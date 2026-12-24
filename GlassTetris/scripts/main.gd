@@ -138,6 +138,7 @@ func _ready() -> void:
 
 	leaderboard.leaderboard_loaded.connect(_on_leaderboard_loaded)
 	leaderboard.leaderboard_error.connect(_on_leaderboard_error)
+	leaderboard.score_submitted.connect(_on_score_submitted)
 	edit_nickname.text = leaderboard.nickname
 	_request_leaderboard("daily")
 
@@ -538,8 +539,8 @@ func _on_action_banner(text: String, hold_time: float = 0.4) -> void:
 func _on_game_over(final_score: int, best_score: int, final_level: int, final_lines: int) -> void:
 	stats_mgr.record_score(final_score)
 	stats_mgr.save_data()
-	if stats_mgr.daily_ranked_best > 0:
-		leaderboard.submit_score(stats_mgr.daily_ranked_best, int(stats_mgr.daily_seconds))
+	_set_gameover_lb_status("Sıralama güncelleniyor...")
+	_submit_then_fetch("daily")
 	var best := maxi(best_score, stats_mgr.all_time_best)
 	var is_record := final_score > 0 and final_score > _best_at_start
 	_animate_final_stats(final_score, best, final_level, final_lines, is_record)
@@ -634,9 +635,27 @@ func _on_btn_stats_pressed() -> void:
 		stats_mgr.daily_best, stats_mgr.weekly_best, stats_mgr.monthly_best, stats_mgr.all_time_best, rank_status
 	]
 	_show_modal(stats_overlay)
-	if stats_mgr.daily_ranked_best > 0:
-		leaderboard.submit_score(stats_mgr.daily_ranked_best, int(stats_mgr.daily_seconds))
-	_request_leaderboard("daily")
+	_clear_leaderboard_cards()
+	lb_list_label.visible = true
+	lb_list_label.text = "Yükleniyor..."
+	_submit_then_fetch("daily")
+
+const LB_TOP_N: int = 10
+var _lb_after_submit_period: String = ""
+
+## Sends today's ranked score (if any) and only then fetches the list, so the player's newest score is included.
+func _submit_then_fetch(period: String) -> void:
+	if stats_mgr.daily_ranked_best > 0 and leaderboard.submit_score(stats_mgr.daily_ranked_best, int(stats_mgr.daily_seconds)):
+		_lb_after_submit_period = period
+	else:
+		_lb_after_submit_period = ""
+		leaderboard.fetch_leaderboard(period)
+
+func _on_score_submitted(_ok: bool) -> void:
+	if _lb_after_submit_period != "":
+		var p := _lb_after_submit_period
+		_lb_after_submit_period = ""
+		leaderboard.fetch_leaderboard(p)
 
 func _clear_leaderboard_cards() -> void:
 	for child in lb_rows_vbox.get_children():
@@ -651,26 +670,66 @@ func _request_leaderboard(period: String) -> void:
 
 func _on_leaderboard_loaded(_period: String, rows: Array) -> void:
 	_clear_leaderboard_cards()
-	if rows.is_empty():
+	var top: Array = rows.slice(0, LB_TOP_N)
+	_fill_gameover_lb(top)
+	if top.is_empty():
 		lb_list_label.visible = true
 		lb_list_label.text = "Henüz sıralamaya giren oyuncu yok."
 		return
 	lb_list_label.visible = false
-	for i in range(rows.size()):
-		var row: Dictionary = rows[i]
-		var n := str(row.get("nickname", "Oyuncu"))
-		var sc := int(row.get("best_score", 0))
-		var is_me := (n == leaderboard.nickname)
-		lb_rows_vbox.add_child(_create_leaderboard_card(i + 1, n, sc, is_me))
+	for i in range(top.size()):
+		var row: Dictionary = top[i]
+		lb_rows_vbox.add_child(_create_leaderboard_card(i + 1, str(row.get("nickname", "Oyuncu")), int(row.get("best_score", 0)), _is_me_row(row)))
 
-func _create_leaderboard_card(rank: int, nick: String, sc: int, is_me: bool) -> PanelContainer:
+func _is_me_row(row: Dictionary) -> bool:
+	var pid := str(row.get("player_id", ""))
+	if pid != "":
+		return pid == leaderboard.player_id
+	return str(row.get("nickname", "")) == leaderboard.nickname
+
+# ---- Game-over mini leaderboard (top 10) ----
+var _go_lb_box: VBoxContainer
+var _go_lb_status: Label
+
+func _set_gameover_lb_status(text: String) -> void:
+	if _go_lb_box == null:
+		return
+	for c in _go_lb_box.get_children():
+		c.queue_free()
+	_go_lb_status.text = text
+	_go_lb_status.visible = text != ""
+
+func _fill_gameover_lb(top: Array) -> void:
+	if _go_lb_box == null:
+		return
+	for c in _go_lb_box.get_children():
+		c.queue_free()
+	if top.is_empty():
+		_go_lb_status.text = "Henüz sıralamaya giren oyuncu yok."
+		_go_lb_status.visible = true
+		return
+	var me_in_top := false
+	for i in range(top.size()):
+		var row: Dictionary = top[i]
+		var me := _is_me_row(row)
+		me_in_top = me_in_top or me
+		_go_lb_box.add_child(_create_leaderboard_card(i + 1, str(row.get("nickname", "Oyuncu")), int(row.get("best_score", 0)), me, true))
+	if me_in_top:
+		_go_lb_status.visible = false
+	elif stats_mgr.daily_ranked_best > 0:
+		_go_lb_status.text = "Bugünkü sıralama skorun: %d — ilk %d için biraz daha!" % [stats_mgr.daily_ranked_best, LB_TOP_N]
+		_go_lb_status.visible = true
+	else:
+		_go_lb_status.visible = false
+
+func _create_leaderboard_card(rank: int, nick: String, sc: int, is_me: bool, compact: bool = false) -> PanelContainer:
 	var card := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.content_margin_left = 14.0
-	sb.content_margin_right = 16.0
-	sb.content_margin_top = 9.0
-	sb.content_margin_bottom = 9.0
-	sb.set_corner_radius_all(12)
+	sb.content_margin_left = 12.0 if compact else 14.0
+	sb.content_margin_right = 14.0 if compact else 16.0
+	sb.content_margin_top = 4.0 if compact else 9.0
+	sb.content_margin_bottom = 4.0 if compact else 9.0
+	sb.set_corner_radius_all(10 if compact else 12)
 
 	var rank_color := Color(0.75, 0.80, 0.90, 1.0)
 	if rank == 1:
@@ -703,24 +762,25 @@ func _create_leaderboard_card(rank: int, nick: String, sc: int, is_me: bool) -> 
 	hbox.add_theme_constant_override("separation", 12)
 	card.add_child(hbox)
 
+	var fs := 16 if compact else 19
 	var lbl_rank := Label.new()
-	lbl_rank.custom_minimum_size = Vector2(40, 0)
+	lbl_rank.custom_minimum_size = Vector2(36 if compact else 40, 0)
 	lbl_rank.text = "#%d" % rank
-	lbl_rank.add_theme_font_size_override("font_size", 19)
+	lbl_rank.add_theme_font_size_override("font_size", fs)
 	lbl_rank.add_theme_color_override("font_color", rank_color)
 	hbox.add_child(lbl_rank)
 
 	var lbl_nick := Label.new()
 	lbl_nick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_nick.text = ("%s (Sen)" % nick) if is_me else nick
-	lbl_nick.add_theme_font_size_override("font_size", 19)
+	lbl_nick.add_theme_font_size_override("font_size", fs)
 	lbl_nick.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84, 1.0) if is_me else Color(0.94, 0.96, 1.0, 1.0))
 	hbox.add_child(lbl_nick)
 
 	var lbl_score := Label.new()
 	lbl_score.text = str(sc)
 	lbl_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lbl_score.add_theme_font_size_override("font_size", 20)
+	lbl_score.add_theme_font_size_override("font_size", fs + 1)
 	lbl_score.add_theme_color_override("font_color", rank_color if rank <= 3 else Color(0.96, 0.78, 0.30, 1.0))
 	hbox.add_child(lbl_score)
 
@@ -730,6 +790,7 @@ func _on_leaderboard_error(message: String) -> void:
 	_clear_leaderboard_cards()
 	lb_list_label.visible = true
 	lb_list_label.text = message
+	_set_gameover_lb_status("Sıralama şu an alınamadı (internet?).")
 
 func _on_btn_lb_daily_pressed() -> void:
 	_request_leaderboard("daily")
@@ -1177,6 +1238,24 @@ func _build_game_over_extras() -> void:
 	gvb.add_child(_record_label)
 	gvb.move_child(_record_label, final_stats_label.get_index())
 	final_stats_label.add_theme_font_size_override("font_size", 21)
+	# Today's top 10, refreshed after every game
+	var lb_head := _section_header("BUG\u00dcN\u00dcN \u0130LK 10'U")
+	lb_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gvb.add_child(lb_head)
+	_go_lb_box = VBoxContainer.new()
+	_go_lb_box.custom_minimum_size = Vector2(380, 0)
+	_go_lb_box.add_theme_constant_override("separation", 4)
+	gvb.add_child(_go_lb_box)
+	_go_lb_status = Label.new()
+	_go_lb_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_go_lb_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_go_lb_status.custom_minimum_size = Vector2(380, 0)
+	_go_lb_status.add_theme_font_size_override("font_size", 15)
+	_go_lb_status.add_theme_color_override("font_color", Color(0.78, 0.84, 0.94, 0.9))
+	gvb.add_child(_go_lb_status)
+	var restart_btn := gvb.get_node_or_null("BtnRestartOver")
+	if restart_btn:
+		gvb.move_child(restart_btn, gvb.get_child_count() - 1)
 	var home := Button.new()
 	home.text = "  ANA MEN\u00dc"
 	home.icon = ICON_HOME

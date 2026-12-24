@@ -3,6 +3,7 @@ extends Node
 
 signal leaderboard_loaded(period: String, rows: Array)
 signal leaderboard_error(message: String)
+signal score_submitted(ok: bool)
 
 const SUPABASE_URL: String = "https://zemwywzmwyhubdvudqaz.supabase.co"
 const SUPABASE_KEY: String = "sb_publishable_r6AADC2Qw7kbPBIjbb1UHA_6LBROCpx"
@@ -18,6 +19,7 @@ var _pending_period: String = "daily"
 func _ready() -> void:
 	_submit_req = HTTPRequest.new()
 	add_child(_submit_req)
+	_submit_req.request_completed.connect(_on_submit_completed)
 
 	_fetch_req = HTTPRequest.new()
 	add_child(_fetch_req)
@@ -55,9 +57,9 @@ func set_nickname(new_name: String) -> void:
 	nickname = clean
 	save_identity()
 
-func submit_score(score: int, play_seconds: int) -> void:
+func submit_score(score: int, play_seconds: int) -> bool:
 	if score <= 0 or player_id == "":
-		return
+		return false
 	var url := SUPABASE_URL + "/rest/v1/rpc/submit_stilldrop_score"
 	var headers := PackedStringArray([
 		"apikey: " + SUPABASE_KEY,
@@ -69,7 +71,12 @@ func submit_score(score: int, play_seconds: int) -> void:
 		"p_score": score,
 		"p_play_seconds": play_seconds,
 	})
-	_submit_req.request(url, headers, HTTPClient.METHOD_POST, body)
+	_submit_req.cancel_request()
+	var err := _submit_req.request(url, headers, HTTPClient.METHOD_POST, body)
+	return err == OK
+
+func _on_submit_completed(result: int, response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	score_submitted.emit(result == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300)
 
 func fetch_leaderboard(period: String) -> void:
 	_pending_period = period
