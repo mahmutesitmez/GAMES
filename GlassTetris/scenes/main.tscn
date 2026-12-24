@@ -1,0 +1,1254 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/tetris_board.gd" id="2_board"]
+[ext_resource type="Script" path="res://scripts/piece_preview.gd" id="3_preview"]
+[ext_resource type="Shader" path="res://shaders/glass_bg.gdshader" id="4_shader"]
+[ext_resource type="Script" path="res://scripts/sound_fx.gd" id="5_sfx"]
+[ext_resource type="Texture2D" path="res://assets/icons/sound_on.svg" id="6_snd"]
+[ext_resource type="Texture2D" path="res://assets/icons/settings.svg" id="7_set"]
+[ext_resource type="Texture2D" path="res://assets/icons/pause.svg" id="8_pau"]
+[ext_resource type="Texture2D" path="res://assets/icons/left.svg" id="9_lft"]
+[ext_resource type="Texture2D" path="res://assets/icons/rot_ccw.svg" id="10_ccw"]
+[ext_resource type="Texture2D" path="res://assets/icons/drop.svg" id="11_drp"]
+[ext_resource type="Texture2D" path="res://assets/icons/rot_cw.svg" id="12_cw"]
+[ext_resource type="Texture2D" path="res://assets/icons/right.svg" id="13_rgt"]
+[ext_resource type="Texture2D" path="res://assets/icons/stats.svg" id="14_sts"]
+[ext_resource type="Script" path="res://scripts/leaderboard_client.gd" id="15_lb"]
+[ext_resource type="Texture2D" path="res://assets/icons/logo_stilldrop.svg" id="16_logo"]
+[ext_resource type="Texture2D" path="res://assets/icons/menu.svg" id="17_menu"]
+[ext_resource type="Script" path="res://scripts/daily_ring.gd" id="18_ring"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bg"]
+shader = ExtResource("4_shader")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.115, 0.132, 0.185, 0.96)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 3
+border_color = Color(0.32, 0.44, 0.62, 0.42)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0, 0, 0, 0.36)
+shadow_size = 12
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
+bg_color = Color(0.165, 0.188, 0.255, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 5
+border_color = Color(0.08, 0.095, 0.14, 1)
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+shadow_color = Color(0, 0, 0, 0.34)
+shadow_size = 8
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_pressed"]
+bg_color = Color(0.22, 0.24, 0.30, 1)
+border_width_top = 2
+border_color = Color(0.08, 0.088, 0.12, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_btn"]
+content_margin_left = 9.0
+content_margin_top = 8.0
+content_margin_right = 9.0
+content_margin_bottom = 10.0
+bg_color = Color(0.16, 0.19, 0.27, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 5
+border_color = Color(0.36, 0.46, 0.68, 0.55)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.38)
+shadow_size = 7
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_btn_pressed"]
+content_margin_left = 9.0
+content_margin_top = 10.0
+content_margin_right = 9.0
+content_margin_bottom = 8.0
+bg_color = Color(0.11, 0.13, 0.19, 1)
+border_width_left = 1
+border_width_top = 3
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.96, 0.72, 0.18, 0.65)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_accent_btn"]
+bg_color = Color(0.95, 0.66, 0.16, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 6
+border_color = Color(0.68, 0.40, 0.05, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.96, 0.66, 0.16, 0.38)
+shadow_size = 16
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_accent_btn_hover"]
+bg_color = Color(1.0, 0.75, 0.24, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 6
+border_color = Color(0.76, 0.48, 0.08, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(1.0, 0.76, 0.24, 0.52)
+shadow_size = 22
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_accent_btn_pressed"]
+bg_color = Color(0.84, 0.54, 0.10, 1)
+border_width_left = 1
+border_width_top = 4
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.58, 0.34, 0.04, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hero_card"]
+content_margin_left = 30.0
+content_margin_top = 34.0
+content_margin_right = 30.0
+content_margin_bottom = 30.0
+bg_color = Color(0.085, 0.10, 0.155, 0.90)
+border_width_left = 2
+border_width_top = 3
+border_width_right = 2
+border_width_bottom = 6
+border_color = Color(0.96, 0.72, 0.18, 0.50)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+shadow_color = Color(0, 0, 0, 0.62)
+shadow_size = 38
+shadow_offset = Vector2(0, 14)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_best_pill"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.96, 0.72, 0.18, 0.14)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.96, 0.72, 0.18, 0.48)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.145, 0.16, 0.21, 0.95)
+border_width_top = 1
+border_color = Color(1, 1, 1, 0.08)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.08, 0.09, 0.13, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.62, 0.78, 0.6)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input_focus"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.07, 0.08, 0.12, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.96, 0.72, 0.18, 0.95)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
+content_margin_left = 24.0
+content_margin_top = 26.0
+content_margin_right = 24.0
+content_margin_bottom = 26.0
+bg_color = Color(0.105, 0.12, 0.17, 0.98)
+border_width_left = 2
+border_width_top = 3
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.96, 0.72, 0.18, 0.45)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+shadow_color = Color(0, 0, 0, 0.65)
+shadow_size = 32
+shadow_offset = Vector2(0, 12)
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="SoundFX" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_sfx")
+
+[node name="Leaderboard" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("15_lb")
+
+[node name="Background" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_bg")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 20
+
+[node name="RootVBox" type="VBoxContainer" parent="SafeMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TopRow" type="HBoxContainer" parent="SafeMargin/RootVBox"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnMenu" type="Button" parent="SafeMargin/RootVBox/TopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/normal = SubResource("StyleBoxFlat_icon_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_icon_btn_pressed")
+icon = ExtResource("17_menu")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ScoreHeader" type="VBoxContainer" parent="SafeMargin/RootVBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="ScoreValue" type="Label" parent="SafeMargin/RootVBox/TopRow/ScoreHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.99, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 50
+text = "0"
+horizontal_alignment = 1
+
+[node name="SubStatsPill" type="PanelContainer" parent="SafeMargin/RootVBox/TopRow/ScoreHeader"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="SubStats" type="HBoxContainer" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="BestGroup" type="HBoxContainer" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Lbl" type="Label" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats/BestGroup"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.72, 0.18, 0.9)
+theme_override_font_sizes/font_size = 15
+text = "EN İYİ"
+
+[node name="BestValue" type="Label" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats/BestGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.76, 0.22, 1)
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="LevelGroup" type="HBoxContainer" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Lbl" type="Label" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats/LevelGroup"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "SEVİYE"
+
+[node name="LevelValue" type="Label" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats/LevelGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "1"
+
+[node name="LinesGroup" type="HBoxContainer" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Lbl" type="Label" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats/LinesGroup"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "SATIR"
+
+[node name="LinesValue" type="Label" parent="SafeMargin/RootVBox/TopRow/ScoreHeader/SubStatsPill/SubStats/LinesGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="BtnPause" type="Button" parent="SafeMargin/RootVBox/TopRow"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/normal = SubResource("StyleBoxFlat_icon_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_icon_btn_pressed")
+icon = ExtResource("8_pau")
+icon_alignment = 1
+expand_icon = true
+
+[node name="PlayArea" type="HBoxContainer" parent="SafeMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="LeftRail" type="VBoxContainer" parent="SafeMargin/RootVBox/PlayArea"]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HoldCard" type="PanelContainer" parent="SafeMargin/RootVBox/PlayArea/LeftRail"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="SafeMargin/RootVBox/PlayArea/LeftRail/HoldCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="SafeMargin/RootVBox/PlayArea/LeftRail/HoldCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.74, 0.8, 0.92, 1)
+theme_override_font_sizes/font_size = 15
+text = "SAKLA"
+horizontal_alignment = 1
+
+[node name="HoldPreview" type="Control" parent="SafeMargin/RootVBox/PlayArea/LeftRail/HoldCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("3_preview")
+
+[node name="DailyBox" type="VBoxContainer" parent="SafeMargin/RootVBox/PlayArea/LeftRail"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="DailyRing" type="Control" parent="SafeMargin/RootVBox/PlayArea/LeftRail/DailyBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+script = ExtResource("18_ring")
+
+[node name="DailyTimeLabel" type="Label" parent="SafeMargin/RootVBox/PlayArea/LeftRail/DailyBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.84, 0.94, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "BUGÜN 00:00"
+horizontal_alignment = 1
+
+[node name="Board" type="Control" parent="SafeMargin/RootVBox/PlayArea"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("2_board")
+
+[node name="RightRail" type="VBoxContainer" parent="SafeMargin/RootVBox/PlayArea"]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+
+[node name="NextCard" type="PanelContainer" parent="SafeMargin/RootVBox/PlayArea/RightRail"]
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="SafeMargin/RootVBox/PlayArea/RightRail/NextCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="SafeMargin/RootVBox/PlayArea/RightRail/NextCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.8, 0.92, 1)
+theme_override_font_sizes/font_size = 15
+text = "SIRADAKİ"
+horizontal_alignment = 1
+
+[node name="NextPreview1" type="Control" parent="SafeMargin/RootVBox/PlayArea/RightRail/NextCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_preview")
+
+[node name="NextPreview2" type="Control" parent="SafeMargin/RootVBox/PlayArea/RightRail/NextCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_vertical = 3
+modulate = Color(1, 1, 1, 0.8)
+script = ExtResource("3_preview")
+
+[node name="NextPreview3" type="Control" parent="SafeMargin/RootVBox/PlayArea/RightRail/NextCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_vertical = 3
+modulate = Color(1, 1, 1, 0.6)
+script = ExtResource("3_preview")
+
+[node name="TouchControlsBar" type="HBoxContainer" parent="SafeMargin/RootVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnLeft" type="Button" parent="SafeMargin/RootVBox/TouchControlsBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+icon = ExtResource("9_lft")
+icon_alignment = 1
+
+[node name="BtnRotCCW" type="Button" parent="SafeMargin/RootVBox/TouchControlsBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+icon = ExtResource("10_ccw")
+icon_alignment = 1
+
+[node name="BtnDrop" type="Button" parent="SafeMargin/RootVBox/TouchControlsBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_accent_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_accent_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_accent_btn_pressed")
+icon = ExtResource("11_drp")
+icon_alignment = 1
+
+[node name="BtnRotCW" type="Button" parent="SafeMargin/RootVBox/TouchControlsBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+icon = ExtResource("12_cw")
+icon_alignment = 1
+
+[node name="BtnRight" type="Button" parent="SafeMargin/RootVBox/TouchControlsBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+icon = ExtResource("13_rgt")
+icon_alignment = 1
+
+[node name="BannerLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -120.0
+offset_right = 220.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.76, 0.22, 1)
+theme_override_font_sizes/font_size = 40
+text = "QUAD!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TitleOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.035, 0.045, 0.08, 0.72)
+
+[node name="Center" type="CenterContainer" parent="TitleOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="TitleOverlay/Center"]
+custom_minimum_size = Vector2(520, 600)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hero_card")
+
+[node name="VBox" type="VBoxContainer" parent="TitleOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="HeroEmblem" type="TextureRect" parent="TitleOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("16_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeroWordmark" type="HBoxContainer" parent="TitleOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Still" type="Label" parent="TitleOverlay/Center/Card/VBox/HeroWordmark"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.99, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 54
+text = "STILL"
+
+[node name="Drop" type="Label" parent="TitleOverlay/Center/Card/VBox/HeroWordmark"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.74, 0.2, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 54
+text = "DROP"
+
+[node name="Subtitle" type="Label" parent="TitleOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.90, 0.9)
+theme_override_font_sizes/font_size = 16
+text = "LENTIS GAMES  •  SAKİN BLOK BULMACA"
+horizontal_alignment = 1
+
+[node name="BestBadge" type="PanelContainer" parent="TitleOverlay/Center/Card/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_best_pill")
+
+[node name="TitleBestLabel" type="Label" parent="TitleOverlay/Center/Card/VBox/BestBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.78, 0.26, 1)
+theme_override_font_sizes/font_size = 20
+text = "EN İYİ SKOR: 0"
+horizontal_alignment = 1
+
+[node name="LevelSelector" type="HBoxContainer" parent="TitleOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="BtnLvlPrev" type="Button" parent="TitleOverlay/Center/Card/VBox/LevelSelector"]
+custom_minimum_size = Vector2(48, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "-"
+
+[node name="StartLevelLabel" type="Label" parent="TitleOverlay/Center/Card/VBox/LevelSelector"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "BAŞLANGIÇ SEVİYESİ: 1"
+horizontal_alignment = 1
+
+[node name="BtnLvlNext" type="Button" parent="TitleOverlay/Center/Card/VBox/LevelSelector"]
+custom_minimum_size = Vector2(48, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "+"
+
+[node name="BtnPlay" type="Button" parent="TitleOverlay/Center/Card/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 68)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.1, 0.08, 0.04, 1)
+theme_override_colors/font_hover_color = Color(0.08, 0.06, 0.02, 1)
+theme_override_colors/font_pressed_color = Color(0.1, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("StyleBoxFlat_accent_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_accent_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_accent_btn_pressed")
+text = "OYNA"
+
+[node name="TitleActionsRow" type="HBoxContainer" parent="TitleOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BtnHelp" type="Button" parent="TitleOverlay/Center/Card/VBox/TitleActionsRow"]
+custom_minimum_size = Vector2(150, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "KURALLAR & BİLGİ"
+
+[node name="BtnQuit" type="Button" parent="TitleOverlay/Center/Card/VBox/TitleActionsRow"]
+custom_minimum_size = Vector2(100, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.82, 0.88, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "ÇIKIŞ"
+
+[node name="HintLabel" type="Label" parent="TitleOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.78, 0.86, 0.95)
+theme_override_font_sizes/font_size = 15
+text = "Sürükle: Hareket  |  Dokun: Döndür  |  Aşağı Fırlat: İndir"
+horizontal_alignment = 1
+
+[node name="PauseOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.055, 0.08, 0.84)
+
+[node name="Center" type="CenterContainer" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="PauseOverlay/Center"]
+custom_minimum_size = Vector2(360, 260)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="PauseOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Title" type="Label" parent="PauseOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "DURAKLATILDI"
+horizontal_alignment = 1
+
+[node name="BtnResume" type="Button" parent="PauseOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_accent_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "DEVAM ET"
+
+[node name="BtnRestartPause" type="Button" parent="PauseOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(220, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "YENİDEN BAŞLA"
+
+[node name="SettingsOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.055, 0.08, 0.86)
+
+[node name="Center" type="CenterContainer" parent="SettingsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="SettingsOverlay/Center"]
+custom_minimum_size = Vector2(520, 580)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="SettingsOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Title" type="Label" parent="SettingsOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "AYARLAR"
+horizontal_alignment = 1
+
+[node name="NickBox" type="VBoxContainer" parent="SettingsOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/Center/Card/VBox/NickBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 19
+text = "Takma Ad (düzenlemek için dokun)"
+
+[node name="EditNickname" type="LineEdit" parent="SettingsOverlay/Center/Card/VBox/NickBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.98, 1, 1)
+theme_override_colors/font_placeholder_color = Color(0.6, 0.65, 0.75, 0.8)
+theme_override_font_sizes/font_size = 21
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+theme_override_styles/focus = SubResource("StyleBoxFlat_input_focus")
+placeholder_text = "Lentis Oyuncu"
+max_length = 18
+clear_button_enabled = true
+
+[node name="ChkSound" type="CheckButton" parent="SettingsOverlay/Center/Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+button_pressed = true
+text = "Ses Efektleri"
+
+[node name="ChkHaptics" type="CheckButton" parent="SettingsOverlay/Center/Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+button_pressed = true
+text = "Titreşim (Haptic)"
+
+[node name="ChkPad" type="CheckButton" parent="SettingsOverlay/Center/Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+button_pressed = true
+text = "Alt Dokunmatik Tuşlar"
+
+[node name="PaletteBox" type="HBoxContainer" parent="SettingsOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/Center/Card/VBox/PaletteBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Blok Renkleri"
+
+[node name="OptPalette" type="OptionButton" parent="SettingsOverlay/Center/Card/VBox/PaletteBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="BgThemeBox" type="HBoxContainer" parent="SettingsOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/Center/Card/VBox/BgThemeBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Arka Plan"
+
+[node name="OptBgTheme" type="OptionButton" parent="SettingsOverlay/Center/Card/VBox/BgThemeBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="SensBox" type="VBoxContainer" parent="SettingsOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SensHeader" type="HBoxContainer" parent="SettingsOverlay/Center/Card/VBox/SensBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/Center/Card/VBox/SensBox/SensHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Kaydırma Hassasiyeti"
+
+[node name="LblSensVal" type="Label" parent="SettingsOverlay/Center/Card/VBox/SensBox/SensHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.72, 0.18, 1)
+theme_override_font_sizes/font_size = 16
+text = "1.0x"
+
+[node name="SldSensitivity" type="HSlider" parent="SettingsOverlay/Center/Card/VBox/SensBox"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 0.5
+max_value = 2.0
+step = 0.1
+value = 1.0
+
+[node name="BtnCloseSettings" type="Button" parent="SettingsOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_colors/font_hover_color = Color(0.08, 0.06, 0.02, 1)
+theme_override_colors/font_pressed_color = Color(0.1, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_accent_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_accent_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_accent_btn_pressed")
+text = "TAMAM"
+
+[node name="StatsOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.055, 0.08, 0.86)
+
+[node name="Center" type="CenterContainer" parent="StatsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="StatsOverlay/Center"]
+custom_minimum_size = Vector2(560, 620)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="StatsOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="StatsOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "SIRALAMA & İSTATİSTİK"
+horizontal_alignment = 1
+
+[node name="StatsBodyLabel" type="Label" parent="StatsOverlay/Center/Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "BUGÜN: 0"
+horizontal_alignment = 1
+
+[node name="PeriodTabs" type="HBoxContainer" parent="StatsOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnLbDaily" type="Button" parent="StatsOverlay/Center/Card/VBox/PeriodTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "GÜNLÜK"
+
+[node name="BtnLbWeekly" type="Button" parent="StatsOverlay/Center/Card/VBox/PeriodTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "HAFTALIK"
+
+[node name="BtnLbMonthly" type="Button" parent="StatsOverlay/Center/Card/VBox/PeriodTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "AYLIK"
+
+[node name="BtnLbYearly" type="Button" parent="StatsOverlay/Center/Card/VBox/PeriodTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "YILLIK"
+
+[node name="LbScroll" type="ScrollContainer" parent="StatsOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LbRowsVBox" type="VBoxContainer" parent="StatsOverlay/Center/Card/VBox/LbScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="LbListLabel" type="Label" parent="StatsOverlay/Center/Card/VBox/LbScroll/LbRowsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.86, 0.9, 0.98, 0.9)
+theme_override_font_sizes/font_size = 19
+text = "Yükleniyor..."
+horizontal_alignment = 1
+
+[node name="BtnCloseStats" type="Button" parent="StatsOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_colors/font_hover_color = Color(0.08, 0.06, 0.02, 1)
+theme_override_colors/font_pressed_color = Color(0.1, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_accent_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_accent_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_accent_btn_pressed")
+text = "TAMAM"
+
+[node name="LimitOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.055, 0.08, 0.9)
+
+[node name="Center" type="CenterContainer" parent="LimitOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="LimitOverlay/Center"]
+custom_minimum_size = Vector2(400, 320)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="LimitOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="Title" type="Label" parent="LimitOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.72, 0.18, 1)
+theme_override_font_sizes/font_size = 30
+text = "MOLA ZAMANI"
+horizontal_alignment = 1
+
+[node name="LimitDescLabel" type="Label" parent="LimitOverlay/Center/Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 17
+text = "Bugünkü sakin oyun süreni tamamladın."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnCloseLimit" type="Button" parent="LimitOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_colors/font_hover_color = Color(0.08, 0.06, 0.02, 1)
+theme_override_colors/font_pressed_color = Color(0.1, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_accent_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_accent_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_accent_btn_pressed")
+text = "ANLADIM"
+
+[node name="HelpOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.055, 0.08, 0.9)
+
+[node name="Center" type="CenterContainer" parent="HelpOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="HelpOverlay/Center"]
+custom_minimum_size = Vector2(480, 640)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="HelpOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HelpOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.72, 0.18, 1)
+theme_override_font_sizes/font_size = 24
+text = "KURALLAR & FELSEFEMİZ"
+horizontal_alignment = 1
+
+[node name="HelpScroll" type="ScrollContainer" parent="HelpOverlay/Center/Card/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="HelpText" type="Label" parent="HelpOverlay/Center/Card/VBox/HelpScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.88, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+text = "NEDEN 30 DAKİKA?
+StillDrop, ekran bağımlılığı değil sakin ve bilinçli bir mola için tasarlandı. Günlük 30 dakika dolduğunda oyun ortada kesilmez; mevcut elin bitmesine izin verilir, ardından yarın görüşmek üzere dinlenmeye geçer.
+
+NASIL YARIŞILIR? (33 DK KURALI)
+Adil ve sağlıklı rekabet için günlük, haftalık, aylık ve yıllık sıralama hemen açılır. Sıralama için günün ilk 33 dakikasında ulaştığın en yüksek tek oyun skoru baz alınır.
+
+PUANLAMA (KLASİK KURALLAR)
+• 1 Satır (Single): 100 × Seviye
+• 2 Satır (Double): 300 × Seviye
+• 3 Satır (Triple): 500 × Seviye
+• 4 Satır (QUAD!): 800 × Seviye
+• Arka Arkaya QUAD! (B2B): 1.5x Bonus
+• Kombo: +50 × Kombo × Seviye
+• Hızlı İndirme: Soft +1 / Hard Drop +2
+
+KONTROLLER
+• Sola / Sağa Sürükle: Hareket
+• Ekrana Dokun (Sağ/Sol): Döndür
+• Hızlı Aşağı Fırlat: Hard Drop
+• Yukarı Kaydır veya HOLD Kutusuna Dokun: Parça Sakla"
+autowrap_mode = 3
+
+[node name="BtnCloseHelp" type="Button" parent="HelpOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_colors/font_hover_color = Color(0.08, 0.06, 0.02, 1)
+theme_override_colors/font_pressed_color = Color(0.1, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_accent_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_accent_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_accent_btn_pressed")
+text = "ANLADIM"
+
+[node name="GameOverOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.055, 0.08, 0.88)
+
+[node name="Center" type="CenterContainer" parent="GameOverOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="GameOverOverlay/Center"]
+custom_minimum_size = Vector2(380, 300)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="GameOverOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="Title" type="Label" parent="GameOverOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.35, 0.42, 1)
+theme_override_font_sizes/font_size = 32
+text = "OYUN BİTTİ"
+horizontal_alignment = 1
+
+[node name="FinalStatsLabel" type="Label" parent="GameOverOverlay/Center/Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+text = "SKOR: 0"
+horizontal_alignment = 1
+
+[node name="BtnRestartOver" type="Button" parent="GameOverOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(230, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_accent_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "TEKRAR OYNA"
+
+[connection signal="pressed" from="SafeMargin/RootVBox/TopRow/BtnPause" to="." method="_on_btn_pause_pressed"]
+[connection signal="gui_input" from="SafeMargin/RootVBox/PlayArea/LeftRail/HoldCard" to="." method="_on_hold_box_gui_input"]
+[connection signal="button_down" from="SafeMargin/RootVBox/TouchControlsBar/BtnLeft" to="." method="_on_btn_left_down"]
+[connection signal="button_up" from="SafeMargin/RootVBox/TouchControlsBar/BtnLeft" to="." method="_on_btn_left_up"]
+[connection signal="pressed" from="SafeMargin/RootVBox/TouchControlsBar/BtnRotCCW" to="." method="_on_btn_rot_ccw_pressed"]
+[connection signal="pressed" from="SafeMargin/RootVBox/TouchControlsBar/BtnDrop" to="." method="_on_btn_drop_pressed"]
+[connection signal="pressed" from="SafeMargin/RootVBox/TouchControlsBar/BtnRotCW" to="." method="_on_btn_rot_cw_pressed"]
+[connection signal="button_down" from="SafeMargin/RootVBox/TouchControlsBar/BtnRight" to="." method="_on_btn_right_down"]
+[connection signal="button_up" from="SafeMargin/RootVBox/TouchControlsBar/BtnRight" to="." method="_on_btn_right_up"]
+[connection signal="pressed" from="TitleOverlay/Center/Card/VBox/LevelSelector/BtnLvlPrev" to="." method="_on_btn_lvl_prev_pressed"]
+[connection signal="pressed" from="TitleOverlay/Center/Card/VBox/LevelSelector/BtnLvlNext" to="." method="_on_btn_lvl_next_pressed"]
+[connection signal="pressed" from="TitleOverlay/Center/Card/VBox/BtnPlay" to="." method="_on_btn_play_pressed"]
+[connection signal="pressed" from="TitleOverlay/Center/Card/VBox/TitleActionsRow/BtnHelp" to="." method="_on_btn_help_pressed"]
+[connection signal="pressed" from="TitleOverlay/Center/Card/VBox/TitleActionsRow/BtnQuit" to="." method="_on_btn_quit_pressed"]
+[connection signal="pressed" from="PauseOverlay/Center/Card/VBox/BtnResume" to="." method="_on_btn_resume_pressed"]
+[connection signal="pressed" from="PauseOverlay/Center/Card/VBox/BtnRestartPause" to="." method="_on_btn_restart_pressed"]
+[connection signal="toggled" from="SettingsOverlay/Center/Card/VBox/ChkSound" to="." method="_on_chk_sound_toggled"]
+[connection signal="toggled" from="SettingsOverlay/Center/Card/VBox/ChkHaptics" to="." method="_on_chk_haptics_toggled"]
+[connection signal="toggled" from="SettingsOverlay/Center/Card/VBox/ChkPad" to="." method="_on_chk_pad_toggled"]
+[connection signal="value_changed" from="SettingsOverlay/Center/Card/VBox/SensBox/SldSensitivity" to="." method="_on_sld_sensitivity_value_changed"]
+[connection signal="pressed" from="SettingsOverlay/Center/Card/VBox/BtnCloseSettings" to="." method="_on_btn_close_settings_pressed"]
+[connection signal="pressed" from="StatsOverlay/Center/Card/VBox/PeriodTabs/BtnLbDaily" to="." method="_on_btn_lb_daily_pressed"]
+[connection signal="pressed" from="StatsOverlay/Center/Card/VBox/PeriodTabs/BtnLbWeekly" to="." method="_on_btn_lb_weekly_pressed"]
+[connection signal="pressed" from="StatsOverlay/Center/Card/VBox/PeriodTabs/BtnLbMonthly" to="." method="_on_btn_lb_monthly_pressed"]
+[connection signal="pressed" from="StatsOverlay/Center/Card/VBox/PeriodTabs/BtnLbYearly" to="." method="_on_btn_lb_yearly_pressed"]
+[connection signal="pressed" from="StatsOverlay/Center/Card/VBox/BtnCloseStats" to="." method="_on_btn_close_stats_pressed"]
+[connection signal="pressed" from="LimitOverlay/Center/Card/VBox/BtnCloseLimit" to="." method="_on_btn_close_limit_pressed"]
+[connection signal="pressed" from="HelpOverlay/Center/Card/VBox/BtnCloseHelp" to="." method="_on_btn_close_help_pressed"]
+[connection signal="pressed" from="GameOverOverlay/Center/Card/VBox/BtnRestartOver" to="." method="_on_btn_restart_pressed"]
+[connection signal="pressed" from="SafeMargin/RootVBox/TopRow/BtnMenu" to="." method="_on_btn_menu_pressed"]
