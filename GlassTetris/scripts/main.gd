@@ -131,6 +131,8 @@ func _ready() -> void:
 	_build_title_actions()
 	_build_pause_extras()
 	_build_help_pages()
+	_build_nick_status()
+	_build_name_picker()
 	_load_settings()
 	stats_mgr.load_data()
 	board.best_score = maxi(board.best_score, stats_mgr.all_time_best)
@@ -139,6 +141,7 @@ func _ready() -> void:
 	leaderboard.leaderboard_loaded.connect(_on_leaderboard_loaded)
 	leaderboard.leaderboard_error.connect(_on_leaderboard_error)
 	leaderboard.score_submitted.connect(_on_score_submitted)
+	leaderboard.nickname_result.connect(_on_nickname_result)
 	edit_nickname.text = leaderboard.nickname
 	_request_leaderboard("daily")
 
@@ -157,6 +160,7 @@ func _ready() -> void:
 	call_deferred("_start_play_pulse")
 	_wire_button_juice(self)
 	sfx.start_music()
+	call_deferred("_maybe_show_name_picker")
 
 func _apply_safe_area() -> void:
 	if not (OS.get_name() == "Android" or OS.get_name() == "iOS"):
@@ -409,6 +413,7 @@ func _sync_sound_icon() -> void:
 func _process(delta: float) -> void:
 	if not title_overlay.visible and not menu_overlay.visible and not pause_overlay.visible and not settings_overlay.visible and not stats_overlay.visible and not help_overlay.visible and not limit_overlay.visible and not game_over_overlay.visible and not board.is_paused and not board.is_game_over:
 		stats_mgr.add_play_time(delta)
+		_game_play_seconds += delta
 		_daily_save_accum += delta
 		_update_daily_time_label()
 		if stats_mgr.is_daily_limit_reached() and not _limit_notice_shown:
@@ -540,7 +545,8 @@ func _on_game_over(final_score: int, best_score: int, final_level: int, final_li
 	stats_mgr.record_score(final_score)
 	stats_mgr.save_data()
 	_set_gameover_lb_status("Sıralama güncelleniyor...")
-	_submit_then_fetch("daily")
+	_lb_after_submit_period = "daily"
+	leaderboard.submit_game(final_score, final_lines, final_level, maxi(1, int(_game_play_seconds)), int(stats_mgr.daily_seconds))
 	var best := maxi(best_score, stats_mgr.all_time_best)
 	var is_record := final_score > 0 and final_score > _best_at_start
 	_animate_final_stats(final_score, best, final_level, final_lines, is_record)
@@ -626,11 +632,10 @@ func _on_btn_stats_pressed() -> void:
 		board.set_paused(true)
 	stats_mgr.refresh_if_period_changed()
 	_update_daily_time_label()
-	var rank_status := "Sıralamaya Dahil (%d)" % stats_mgr.daily_ranked_best
-	if stats_mgr.is_ranked_locked():
-		rank_status = "33 dk Kilitli Skor: %d" % stats_mgr.daily_ranked_best
-	elif stats_mgr.daily_ranked_best <= 0:
-		rank_status = "Henüz bugünkü skor yok"
+	var pending := leaderboard.pending_count()
+	var rank_status := "Sıralamadaki adın: %s" % leaderboard.nickname
+	if pending > 0:
+		rank_status += "  ·  %d oyun gönderilmeyi bekliyor" % pending
 	stats_body_label.text = "BUGÜN: %d  |  HAFTA: %d  |  AY: %d  |  EN İYİ: %d\n%s" % [
 		stats_mgr.daily_best, stats_mgr.weekly_best, stats_mgr.monthly_best, stats_mgr.all_time_best, rank_status
 	]
@@ -638,18 +643,11 @@ func _on_btn_stats_pressed() -> void:
 	_clear_leaderboard_cards()
 	lb_list_label.visible = true
 	lb_list_label.text = "Yükleniyor..."
-	_submit_then_fetch("daily")
+	leaderboard.fetch_leaderboard("daily")
 
 const LB_TOP_N: int = 10
 var _lb_after_submit_period: String = ""
-
-## Sends today's ranked score (if any) and only then fetches the list, so the player's newest score is included.
-func _submit_then_fetch(period: String) -> void:
-	if stats_mgr.daily_ranked_best > 0 and leaderboard.submit_score(stats_mgr.daily_ranked_best, int(stats_mgr.daily_seconds)):
-		_lb_after_submit_period = period
-	else:
-		_lb_after_submit_period = ""
-		leaderboard.fetch_leaderboard(period)
+var _game_play_seconds: float = 0.0
 
 func _on_score_submitted(_ok: bool) -> void:
 	if _lb_after_submit_period != "":
@@ -668,24 +666,47 @@ func _request_leaderboard(period: String) -> void:
 	lb_list_label.text = "Yükleniyor..."
 	leaderboard.fetch_leaderboard(period)
 
+## Server rows: {rank, nickname, best_score, is_me}. Top N, plus the caller's own row if ranked lower.
+func _split_rows(rows: Array) -> Dictionary:
+	var top: Array = []
+	var me_row = null
+	for r in rows:
+		if typeof(r) != TYPE_DICTIONARY:
+			continue
+		if int(r.get("rank", 999)) <= LB_TOP_N and top.size() < LB_TOP_N:
+			top.append(r)
+		elif bool(r.get("is_me", false)):
+			me_row = r
+	return {"top": top, "me": me_row}
+
+func _card_from_row(row: Dictionary, compact: bool = false) -> PanelContainer:
+	return _create_leaderboard_card(int(row.get("rank", 0)), str(row.get("nickname", "Oyuncu")), int(row.get("best_score", 0)), _is_me_row(row), compact)
+
+func _gap_label() -> Label:
+	var l := Label.new()
+	l.text = "· · ·"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_color", Color(0.6, 0.66, 0.78, 0.8))
+	return l
+
 func _on_leaderboard_loaded(_period: String, rows: Array) -> void:
 	_clear_leaderboard_cards()
-	var top: Array = rows.slice(0, LB_TOP_N)
-	_fill_gameover_lb(top)
+	var parts := _split_rows(rows)
+	var top: Array = parts["top"]
+	_fill_gameover_lb(parts)
 	if top.is_empty():
 		lb_list_label.visible = true
 		lb_list_label.text = "Henüz sıralamaya giren oyuncu yok."
 		return
 	lb_list_label.visible = false
-	for i in range(top.size()):
-		var row: Dictionary = top[i]
-		lb_rows_vbox.add_child(_create_leaderboard_card(i + 1, str(row.get("nickname", "Oyuncu")), int(row.get("best_score", 0)), _is_me_row(row)))
+	for row in top:
+		lb_rows_vbox.add_child(_card_from_row(row))
+	if parts["me"] != null:
+		lb_rows_vbox.add_child(_gap_label())
+		lb_rows_vbox.add_child(_card_from_row(parts["me"]))
 
 func _is_me_row(row: Dictionary) -> bool:
-	var pid := str(row.get("player_id", ""))
-	if pid != "":
-		return pid == leaderboard.player_id
-	return str(row.get("nickname", "")) == leaderboard.nickname
+	return bool(row.get("is_me", false))
 
 # ---- Game-over mini leaderboard (top 10) ----
 var _go_lb_box: VBoxContainer
@@ -699,25 +720,23 @@ func _set_gameover_lb_status(text: String) -> void:
 	_go_lb_status.text = text
 	_go_lb_status.visible = text != ""
 
-func _fill_gameover_lb(top: Array) -> void:
+func _fill_gameover_lb(parts: Dictionary) -> void:
 	if _go_lb_box == null:
 		return
 	for c in _go_lb_box.get_children():
 		c.queue_free()
+	var top: Array = parts["top"]
 	if top.is_empty():
 		_go_lb_status.text = "Henüz sıralamaya giren oyuncu yok."
 		_go_lb_status.visible = true
 		return
-	var me_in_top := false
-	for i in range(top.size()):
-		var row: Dictionary = top[i]
-		var me := _is_me_row(row)
-		me_in_top = me_in_top or me
-		_go_lb_box.add_child(_create_leaderboard_card(i + 1, str(row.get("nickname", "Oyuncu")), int(row.get("best_score", 0)), me, true))
-	if me_in_top:
-		_go_lb_status.visible = false
-	elif stats_mgr.daily_ranked_best > 0:
-		_go_lb_status.text = "Bugünkü sıralama skorun: %d — ilk %d için biraz daha!" % [stats_mgr.daily_ranked_best, LB_TOP_N]
+	for row in top:
+		_go_lb_box.add_child(_card_from_row(row, true))
+	if parts["me"] != null:
+		_go_lb_box.add_child(_gap_label())
+		_go_lb_box.add_child(_card_from_row(parts["me"], true))
+	if leaderboard.pending_count() > 0:
+		_go_lb_status.text = "Skorun internet gelince gönderilecek."
 		_go_lb_status.visible = true
 	else:
 		_go_lb_status.visible = false
@@ -822,8 +841,24 @@ func _on_btn_settings_pressed() -> void:
 	_show_modal(settings_overlay)
 
 func _on_btn_close_settings_pressed() -> void:
-	leaderboard.set_nickname(edit_nickname.text)
+	var wanted := edit_nickname.text.strip_edges()
+	if wanted != "" and wanted != leaderboard.nickname:
+		if wanted.length() < 3:
+			_set_nick_status(NICK_ERRORS["invalid"], true)
+			return
+		leaderboard.set_nickname(wanted)
+		if leaderboard.has_session():
+			_settings_wait_nick = true
+			_set_nick_status("Kaydediliyor...", false)
+			return
+	_finish_close_settings()
+
+func _finish_close_settings() -> void:
+	_settings_wait_nick = false
+	_set_nick_status("", false)
 	edit_nickname.text = leaderboard.nickname
+	if leaderboard.nickname != "":
+		_mark_name_chosen()
 	_hide_modal(settings_overlay, _after_child_closed)
 	if not title_overlay.visible and not board.is_game_over and not pause_overlay.visible and not limit_overlay.visible:
 		board.set_paused(_was_paused_before_modal)
@@ -1138,6 +1173,7 @@ func _start_game() -> void:
 	_return_to_menu = false
 	_best_at_start = stats_mgr.all_time_best
 	_last_displayed_score = 0
+	_game_play_seconds = 0.0
 	board.start_new_game(selected_start_level)
 	play_area.pivot_offset = play_area.size * 0.5
 	play_area.modulate.a = 0.0
@@ -1442,7 +1478,7 @@ func _help_page_why() -> Control:
 	var texts := [
 		"StillDrop ekran ba\u011f\u0131ml\u0131l\u0131\u011f\u0131 i\u00e7in de\u011fil, sakin bir mola i\u00e7in tasarland\u0131.",
 		"G\u00fcnl\u00fck 30 dakika doldu\u011funda oyun yar\u0131da kesilmez; elini bitirirsin ve yar\u0131n devam edersin.",
-		"S\u0131ralamada g\u00fcn\u00fcn ilk 33 dakikas\u0131ndaki en iyi skorun ge\u00e7erlidir.",
+		"S\u0131ralamada her oyunun skoru say\u0131l\u0131r; listede o d\u00f6nemdeki en iyi skorun g\u00f6r\u00fcn\u00fcr.",
 	]
 	for t in texts:
 		var l := Label.new()
@@ -1507,3 +1543,170 @@ func _on_juice_up(b: Button) -> void:
 	var tw := create_tween()
 	tw.tween_property(b, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	b.set_meta("jtw", tw)
+
+# =====================================================================
+# Online identity UI: nickname status, first-launch name picker
+# =====================================================================
+
+const NICK_ERRORS: Dictionary = {
+	"taken": "Bu isim al\u0131nm\u0131\u015f, ba\u015fka bir isim dene.",
+	"invalid": "3\u201318 karakter; harf, rakam, bo\u015fluk ve _ . - kullan\u0131labilir.",
+	"network": "\u0130nternet yok; ismin ba\u011flant\u0131 gelince kaydedilecek.",
+	"not_authenticated": "Oturum a\u00e7\u0131lamad\u0131, l\u00fctfen tekrar dene.",
+}
+var _settings_wait_nick: bool = false
+var _nick_status: Label
+var _picker_overlay: ColorRect
+var _picker_edit: LineEdit
+var _picker_status: Label
+var _picker_waiting: bool = false
+
+func _status_label() -> Label:
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 15)
+	l.visible = false
+	return l
+
+func _build_nick_status() -> void:
+	var box := edit_nickname.get_parent()
+	_nick_status = _status_label()
+	box.add_child(_nick_status)
+	edit_nickname.text_changed.connect(func(_t): _set_nick_status("", false))
+
+func _set_nick_status(text: String, is_error: bool) -> void:
+	if _nick_status == null:
+		return
+	_nick_status.text = text
+	_nick_status.visible = text != ""
+	_nick_status.add_theme_color_override("font_color", CORAL if is_error else Color(0.78, 0.84, 0.94, 0.9))
+
+func _on_nickname_result(ok: bool, err: String, nick: String) -> void:
+	if _picker_waiting:
+		_picker_waiting = false
+		if ok or err == "network":
+			_mark_name_chosen()
+			_hide_modal(_picker_overlay)
+		else:
+			_picker_status.text = NICK_ERRORS.get(err, "Bir sorun olu\u015ftu, tekrar dene.")
+			_picker_status.visible = true
+		return
+	if _settings_wait_nick:
+		if ok or err == "network":
+			_finish_close_settings()
+		else:
+			_settings_wait_nick = false
+			_set_nick_status(NICK_ERRORS.get(err, "Bir sorun olu\u015ftu, tekrar dene."), true)
+		return
+	if not settings_overlay.visible:
+		edit_nickname.text = nick
+
+# ---------------- first-launch name picker ----------------
+
+func _name_chosen() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
+		return false
+	return bool(cfg.get_value("profile", "name_chosen", false))
+
+func _mark_name_chosen() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("profile", "name_chosen", true)
+	cfg.save(SETTINGS_PATH)
+
+func _build_name_picker() -> void:
+	_picker_overlay = ColorRect.new()
+	_picker_overlay.name = "NamePickerOverlay"
+	_picker_overlay.color = Color(0.03, 0.04, 0.07, 0.86)
+	_picker_overlay.visible = false
+	add_child(_picker_overlay)
+	_picker_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var center := CenterContainer.new()
+	center.name = "Center"
+	_picker_overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var card := PanelContainer.new()
+	card.name = "Card"
+	card.custom_minimum_size = Vector2(500, 0)
+	card.add_theme_stylebox_override("panel", _modal_panel_style())
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 16)
+	card.add_child(vb)
+
+	var title := Label.new()
+	title.text = "HO\u015e GELD\u0130N!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_color_override("font_color", AMBER)
+	vb.add_child(title)
+
+	var sub := Label.new()
+	sub.text = "S\u0131ralamada g\u00f6r\u00fcnecek ad\u0131n\u0131 se\u00e7.\nSonra Ayarlar'dan de\u011fi\u015ftirebilirsin."
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 17)
+	sub.add_theme_color_override("font_color", Color(0.80, 0.86, 0.96, 0.95))
+	vb.add_child(sub)
+
+	_picker_edit = LineEdit.new()
+	_picker_edit.max_length = 18
+	_picker_edit.custom_minimum_size = Vector2(0, 56)
+	_picker_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_picker_edit.add_theme_font_size_override("font_size", 22)
+	_picker_edit.add_theme_stylebox_override("normal", edit_nickname.get_theme_stylebox("normal"))
+	_picker_edit.add_theme_stylebox_override("focus", edit_nickname.get_theme_stylebox("focus"))
+	_picker_edit.text_changed.connect(func(_t): _picker_status.visible = false)
+	_picker_edit.text_submitted.connect(func(_t): _on_picker_confirm())
+	vb.add_child(_picker_edit)
+
+	_picker_status = _status_label()
+	_picker_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_picker_status.add_theme_color_override("font_color", CORAL)
+	vb.add_child(_picker_status)
+
+	var go := Button.new()
+	go.text = "BA\u015eLA"
+	go.custom_minimum_size = Vector2(260, 60)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.add_theme_font_size_override("font_size", 22)
+	_apply_accent_styles(go)
+	go.pressed.connect(_on_picker_confirm)
+	vb.add_child(go)
+
+func _maybe_show_name_picker() -> void:
+	if _name_chosen() or leaderboard.nickname_confirmed:
+		return
+	var suggestion := leaderboard.nickname
+	if suggestion != "" and not suggestion.begins_with("Oyuncu") and not suggestion.begins_with("Lentis_"):
+		_mark_name_chosen()
+		return
+	if suggestion == "":
+		suggestion = "Oyuncu%04d" % randi_range(1000, 9999)
+	_picker_edit.text = suggestion
+	_show_modal(_picker_overlay)
+
+func _on_picker_confirm() -> void:
+	if _picker_waiting:
+		return
+	var wanted := _picker_edit.text.strip_edges()
+	if wanted.length() < 3:
+		_picker_status.text = NICK_ERRORS["invalid"]
+		_picker_status.visible = true
+		return
+	if wanted == leaderboard.nickname and leaderboard.nickname_confirmed:
+		_mark_name_chosen()
+		_hide_modal(_picker_overlay)
+		return
+	_picker_waiting = true
+	_picker_status.text = "Kaydediliyor..."
+	_picker_status.visible = true
+	leaderboard.set_nickname(wanted)
+	if not leaderboard.has_session():
+		# Offline / auth not ready yet: the name is queued and sent when a session exists.
+		_picker_waiting = false
+		_mark_name_chosen()
+		_hide_modal(_picker_overlay)

@@ -27,6 +27,11 @@ func _shot(name: String) -> void:
 
 func _run() -> void:
 	await _frames(40)
+	await _shot("00_name_picker")
+	if main.has_method("_on_picker_confirm") and main._picker_overlay.visible:
+		main._on_picker_confirm()
+		await _frames(30)
+		print("picker closed=", not main._picker_overlay.visible, " nickname=", main.leaderboard.nickname)
 	await _shot("01_title")
 	main._on_btn_play_pressed()
 	await _frames(50)
@@ -61,6 +66,7 @@ func _run() -> void:
 		await _frames(3)
 	await _frames(120)
 	print("game_over=", main.board.is_game_over, " overlay=", main.game_over_overlay.visible)
+	print("pending_games=", main.leaderboard.pending_count())
 	await _shot("06_gameover")
 	main._go_to_title()
 	await _frames(40)
